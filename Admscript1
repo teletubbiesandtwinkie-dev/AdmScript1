@@ -1,0 +1,136 @@
+
+
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+
+local PetSpawner = Instance.new("ScreenGui")
+PetSpawner.Name = "PetSpawner"
+PetSpawner.Parent = LocalPlayer.PlayerGui
+PetSpawner.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+local PetSpawnerFrame = Instance.new("Frame")
+PetSpawnerFrame.Name = "PetSpawnerFrame"
+PetSpawnerFrame.Parent = PetSpawner
+PetSpawnerFrame.BackgroundColor3 = Color3.new(0, 0, 0)
+PetSpawnerFrame.BackgroundTransparency = 0.7
+PetSpawnerFrame.Size = UDim2.new(1, 0, 1, 0)
+PetSpawnerFrame.Position = UDim2.new(0, 0, 0, 0)
+
+local PetSpawnerInnerFrame = Instance.new("Frame")
+PetSpawnerInnerFrame.Name = "PetSpawnerInnerFrame"
+PetSpawnerInnerFrame.Parent = PetSpawnerFrame
+PetSpawnerInnerFrame.BackgroundColor3 = Color3.new(1, 1, 1)
+PetSpawnerInnerFrame.BackgroundTransparency = 0
+PetSpawnerInnerFrame.Size = UDim2.new(0.5, 0, 0.5, 0)
+PetSpawnerInnerFrame.Position = UDim2.new(0.5, -25, 0.5, -25)
+
+local PetList = {}
+local CurrentPage = 1
+
+local function LoadPets()
+    PetList = {}
+    for _, Pet in pairs(Workspace.Pets:GetDescendants()) do
+        if Pet:IsA("BasePart") then
+            table.insert(PetList, Pet.Parent.Name)
+        end
+    end
+end
+
+LoadPets()
+
+local function CreateButtons()
+    PetSpawnerInnerFrame:ClearAllChildren()
+
+    local PageSize = 8
+    local StartIndex = (CurrentPage - 1) * PageSize + 1
+    local EndIndex = math.min(StartIndex + PageSize - 1, #PetList)
+
+    for i = StartIndex, EndIndex do
+        local PetName = PetList[i]
+        local PetButton = Instance.new("TextButton")
+        PetButton.Name = PetName
+        PetButton.Parent = PetSpawnerInnerFrame
+        PetButton.Text = PetName
+        PetButton.Size = UDim2.new(1, -10, 0, 50)
+        PetButton.Position = UDim2.new(0, 5, 0, (i - StartIndex) * 50 + 5)
+        PetButton.TextSize = 18
+        PetButton.TextColor3 = Color3.new(0, 0, 0)
+        PetButton.BackgroundTransparency = 0.7
+        PetButton.TextStrokeTransparency = 0
+        PetButton.TextStrokeColor3 = Color3.new(1, 1, 1)
+        PetButton.Font = Enum.Font.SourceSansBold
+
+        PetButton.MouseButton1Click:Connect(function()
+            SpawnPet(PetName)
+            ClosePetSpawner()
+        end)
+    end
+
+    local PreviousPageButton = Instance.new("TextButton")
+    PreviousPageButton.Name = "PreviousPage"
+    PreviousPageButton.Parent = PetSpawnerInnerFrame
+    PreviousPageButton.Text = "<"
+    PreviousPageButton.Size = UDim2.new(1, -10, 0, 50)
+    PreviousPageButton.Position = UDim2.new(0, 5, 0, #PetList / PageSize * 50 + 5)
+    PreviousPageButton.TextSize = 24
+    PreviousPageButton.TextColor3 = Color3.new(0, 0, 0)
+    PreviousPageButton.BackgroundTransparency = 1
+    PreviousPageButton.Font = Enum.Font.SourceSansBold
+
+    PreviousPageButton.MouseButton1Click:Connect(function()
+        CurrentPage = math.max(1, CurrentPage - 1)
+        CreateButtons()
+    end)
+
+    local NextPageButton = PreviousPageButton:Clone()
+    NextPageButton.Name = "NextPage"
+    NextPageButton.Parent = PetSpawnerInnerFrame
+    NextPageButton.Text = ">"
+    NextPageButton.Size = UDim2.new(1, -10, 0, 50)
+    NextPageButton.Position = UDim2.new(0, 5, 0, #PetList / PageSize * 50 + 65)
+    NextPageButton.TextStrokeTransparency = 0.5
+
+    NextPageButton.MouseButton1Click:Connect(function()
+        CurrentPage = math.min(#PetList / PageSize, CurrentPage + 1)
+        CreateButtons()
+    end)
+end
+
+CreateButtons()
+
+local function ClosePetSpawner()
+    PetSpawnerVisible = false
+    PetSpawner:TweenSize(UDim2.new(0, 0, 0, 0), "Out", "Quint", 0.5)
+end
+
+local function OpenPetSpawner()
+    if not PetSpawnerVisible then
+        PetSpawnerVisible = true
+        PetSpawner:TweenSize(UDim2.new(1, 0, 1, 0), "Out", "Quint", 0.5)
+    end
+end
+
+local function SpawnPet(PetName)
+    local Pet = Workspace:FindFirstChild(PetName)
+    if Pet then
+        local Clone = Pet:Clone()
+        Clone.Parent = Workspace
+        wait(0.5)
+        Clone:MakeJoints()
+    end
+end
+
+UserInputService.InputBegan:Connect(function(Input, GPE)
+    if Input.KeyCode == Enum.KeyCode.F then
+        OpenPetSpawner()
+    elseif Input.KeyCode == Enum.KeyCode.Escape then
+        ClosePetSpawner()
+    elseif Input.KeyCode == Enum.KeyCode.T then
+        local TargetPlayer = Players:GetPlayerFromCharacter(Workspace.CurrentCamera targeting:FindFirstChildOfClass("PlayerGui").Parent)
+        if TargetPlayer then
+            TradePet("Pets", TargetPlayer.Name)
+        end
+    end
+end)
